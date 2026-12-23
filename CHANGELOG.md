@@ -3,6 +3,11 @@
 Cada versão vira um release no GitHub com estas notas e aparece em **Novidades** dentro do app.
 Formato: `## [X.Y.Z] - AAAA-MM-DD`, seções `### Novo`, `### Melhorado`, `### Corrigido`. Escreva para quem usa, não para quem programa.
 
+## [0.47.1] - 2026-12-23
+
+### Corrigido
+- Em **Ler recibo**, **Lançar itens** antes de ler a nota fechava a janela e não lançava nada. Agora ele busca os itens do QR code ou do link e mostra na janela o motivo se a SEFAZ não devolver os itens.
+
 ## [0.47.0] - 2026-12-23
 
 ### Novo
