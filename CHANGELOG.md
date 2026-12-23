@@ -3,6 +3,11 @@
 Cada versão vira um release no GitHub com estas notas e aparece em **Novidades** dentro do app.
 Formato: `## [X.Y.Z] - AAAA-MM-DD`, seções `### Novo`, `### Melhorado`, `### Corrigido`. Escreva para quem usa, não para quem programa.
 
+## [0.50.0] - 2026-12-23
+
+### Melhorado
+- Em **Eventos**, no **Editar evento**, dá para trocar o nome de um participante direto na lista, mesmo de quem já pagou algum gasto ou acerto: basta mudar o nome no mesmo lugar da linha. Os gastos, pagamentos e o recebedor do Pix continuam com a pessoa.
+
 ## [0.49.1] - 2026-12-23
 
 ### Corrigido
