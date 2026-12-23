@@ -260,6 +260,15 @@ export const salvarEvento = (db, { id, nome, data, pessoas, pix_chave, pix_nome,
     ? c.query("update evento set nome = $1, data = $2, pix_chave = $3, pix_nome = $4, acrescimo = $5 where id = $6 returning id", [...v, id])
     : c.query("insert into evento (nome, data, pix_chave, pix_nome, acrescimo) values ($1, $2, $3, $4, $5) returning id", v))).rows[0];
   if (!ev) throw Object.assign(new Error("evento não encontrado"), { status: 404 });
+  // nome trocado no mesmo lugar da lista (mesma linha, mesma posição no casal) é a mesma pessoa: renomeia, gastos e acertos ficam
+  const antes = (await c.query("select nome, grupo from evento_pessoa where evento_id = $1 order by id", [ev.id])).rows;
+  const linhas = ps => [...new Set(ps.map(p => p.grupo ?? p.nome))].map(l => l.split(" + "));
+  const velhos = new Set(antes.map(p => p.nome)), novas = linhas(pessoas);
+  for (const [i, l] of linhas(antes).entries()) for (const [j, n] of l.entries()) {
+    const novo = novas[i]?.[j];
+    if (novo && !nomes.includes(n) && !velhos.has(novo))
+      await c.query("update evento_pessoa set nome = $3 where evento_id = $1 and nome = $2", [ev.id, n, novo]);
+  }
   try {
     await c.query("delete from evento_pessoa where evento_id = $1 and nome <> all($2::text[])", [ev.id, nomes]);
   } catch (e) {
