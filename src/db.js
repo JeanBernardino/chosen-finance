@@ -269,6 +269,20 @@ export const salvarEvento = (db, { id, nome, data, pessoas, pix_chave, pix_nome,
   return ev;
 });
 
+/** Troca o nome de um participante: os gastos e acertos ficam com ele, o casal e o recebedor do Pix acompanham. */
+export const renomearPessoa = (db, { evento_id, id, nome }) => emTransacao(db, async c => {
+  const antigo = (await c.query("select nome from evento_pessoa where id = $1 and evento_id = $2", [id, evento_id])).rows[0]?.nome;
+  if (antigo === undefined) return false;
+  try {
+    await c.query("update evento_pessoa set nome = $3 where id = $2 and evento_id = $1", [evento_id, id, nome]);
+  } catch (e) {
+    throw e.code === "23505" ? Object.assign(new Error("já existe um participante com esse nome no evento"), { status: 400 }) : e;
+  }
+  await c.query(`update evento_pessoa set grupo = array_to_string(array_replace(string_to_array(grupo, ' + '), $2, $3), ' + ')
+                  where evento_id = $1 and $2 = any(string_to_array(grupo, ' + '))`, [evento_id, antigo, nome]);
+  await c.query("update evento set pix_nome = $3 where id = $1 and pix_nome = $2", [evento_id, antigo, nome]);
+  return true;
+});
 export const pesoPessoa = async (db, { evento_id, id, peso }) => (await db.query("update evento_pessoa set peso = $3 where id = $2 and evento_id = $1", [evento_id, id, peso])).rowCount;
 export const ativarEvento = async (db, id, ativo) => (await db.query("update evento set ativo = $2 where id = $1", [id, ativo])).rowCount;
 export const apagarEvento = async (db, id) => (await db.query("delete from evento where id = $1", [id])).rowCount;

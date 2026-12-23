@@ -152,6 +152,13 @@ const rotas = {
     if (!await db.pesoPessoa(pool, { evento_id, id, peso })) throw Object.assign(new Error("participante não encontrado"), { status: 404 });
     return { ok: true };
   },
+  "POST /api/eventos/nome": async req => {
+    const p = JSON.parse(await corpo(req)), evento_id = idOuNulo(p.evento_id), id = idOuNulo(p.id), nome = texto(p.nome);
+    if (!evento_id || !id) throw invalido("evento e participante são obrigatórios");
+    if (!nome || nome.length > 60 || nome.includes("+")) throw invalido("nome deve ter de 1 a 60 letras, sem \"+\"");
+    if (!await db.renomearPessoa(pool, { evento_id, id, nome })) throw Object.assign(new Error("participante não encontrado"), { status: 404 });
+    return { ok: true };
+  },
   "DELETE /api/eventos": async (req, url) => ({ apagados: await db.apagarEvento(pool, idOuNulo(url.searchParams.get("id"))) }),
   "POST /api/eventos/gastos": async req => {
     const g = JSON.parse(await corpo(req));

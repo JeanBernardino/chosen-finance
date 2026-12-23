@@ -1063,7 +1063,7 @@ const gradeEventoPessoas = grade({
   texto: p => `${p.membros.map(m => m.nome).join(" ")} ${p.nome} ${brl(p.pagou)} ${brl(p.parte)} ${p.deve}`, vazio: "Nenhum participante.",
   linha: p => `
     <tr>
-      <td>${esc(p.nome)}</td>
+      <td>${p.membros.map(m => `<input class="nome-membro" data-nome="${m.id}" value="${esc(m.nome)}" maxlength="60" required aria-label="Nome de ${esc(m.nome)}">`).join(" + ")}</td>
       <td class="num">${p.membros.map(m => `<label class="peso-membro">${p.membros.length > 1 ? `${esc(m.nome)} ` : ""}<input type="number" class="peso" data-peso="${m.id}" value="${m.peso}" min="0.001" step="any" inputmode="decimal" aria-label="Peso de ${esc(m.nome)}"></label>`).join(" ")}</td>
       <td class="num mono">${brl(p.pagou)}</td>
       <td class="num mono">${brl(p.parte)}</td>
@@ -1249,6 +1249,12 @@ $("linhasEventoGastos").addEventListener("click", tentar(async e => {
   await carregarEventos();
 }));
 $("linhasEventoPessoas").addEventListener("change", tentar(async e => {
+  const n = e.target.closest("[data-nome]");
+  if (n) {
+    await json("POST", "/api/eventos/nome", { evento_id: eventoAtual().id, id: +n.dataset.nome, nome: n.value });
+    status("Nome salvo.");
+    return carregarEventos();
+  }
   const i = e.target.closest("[data-peso]");
   if (!i) return;
   await json("POST", "/api/eventos/peso", { evento_id: eventoAtual().id, id: +i.dataset.peso, peso: +i.value });

@@ -37,6 +37,7 @@ a { color: var(--link); }
 .fraco { color: var(--muted); }
 .peso { width: 5.5em; text-align: right; }
 .peso-membro { white-space: nowrap; }
+.nome-membro { width: 9em; }
 .centro { text-align: center; padding: 24px 0 8px; margin: 0; }
 .entrada { color: var(--in); }
 [hidden] { display: none !important; }
