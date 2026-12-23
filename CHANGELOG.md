@@ -3,6 +3,11 @@
 Cada versão vira um release no GitHub com estas notas e aparece em **Novidades** dentro do app.
 Formato: `## [X.Y.Z] - AAAA-MM-DD`, seções `### Novo`, `### Melhorado`, `### Corrigido`. Escreva para quem usa, não para quem programa.
 
+## [0.49.0] - 2026-12-23
+
+### Novo
+- Em **Eventos**, cada gasto ganhou o botão **inativar**: o gasto fica na lista, riscado, mas sai da divisão, do resumo copiado e do PDF. Serve para testar como fica a conta sem ele. **ativar** traz de volta.
+
 ## [0.48.0] - 2026-12-23
 
 ### Novo
