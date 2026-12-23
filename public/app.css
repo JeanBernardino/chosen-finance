@@ -38,6 +38,7 @@ a { color: var(--link); }
 .peso { width: 5.5em; text-align: right; }
 .peso-membro { white-space: nowrap; }
 .nome-membro { width: 9em; }
+tr.inativo td:not(.acoes) { color: var(--muted); text-decoration: line-through; }
 .centro { text-align: center; padding: 24px 0 8px; margin: 0; }
 .entrada { color: var(--in); }
 [hidden] { display: none !important; }

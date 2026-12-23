@@ -159,6 +159,11 @@ const rotas = {
     if (!await db.renomearPessoa(pool, { evento_id, id, nome })) throw Object.assign(new Error("participante não encontrado"), { status: 404 });
     return { ok: true };
   },
+  "POST /api/eventos/gastos/ativo": async req => {
+    const g = JSON.parse(await corpo(req));
+    if (!await db.ativarGastoEvento(pool, idOuNulo(g.id), g.ativo !== false)) throw Object.assign(new Error("gasto não encontrado"), { status: 404 });
+    return { ok: true };
+  },
   "DELETE /api/eventos": async (req, url) => ({ apagados: await db.apagarEvento(pool, idOuNulo(url.searchParams.get("id"))) }),
   "POST /api/eventos/gastos": async req => {
     const g = JSON.parse(await corpo(req));

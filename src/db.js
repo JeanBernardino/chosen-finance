@@ -88,6 +88,7 @@ export async function migrar(db) {
     alter table evento_pessoa add column if not exists peso numeric(6,3) not null default 1 check (peso > 0);  -- peso 2 paga o dobro de quem tem 1
     alter table evento add column if not exists pix_nome text;   -- participante que recebe o Pix  -- inativo = finalizado, sai da lista padrão       -- casal/família: cada um é uma parte, o acerto sai junto
     alter table evento add column if not exists acrescimo numeric(5,2) not null default 0 check (acrescimo >= 0 and acrescimo <= 100);  -- % cobrado a mais, fica com quem organiza
+    alter table evento_gasto add column if not exists ativo boolean not null default true;  -- inativo fica na lista, fora da divisão (simular)
     create table if not exists evento_acerto (                           -- acertos da divisão já pagos
       id        serial primary key,
       evento_id int not null references evento on delete cascade,
@@ -248,7 +249,7 @@ export const eventos = async db => (await db.query(`
          coalesce((select json_agg(json_build_object('id', p.id, 'nome', p.nome, 'grupo', p.grupo, 'peso', p.peso) order by p.id) from evento_pessoa p where p.evento_id = e.id), '[]') as pessoas,
          coalesce((select json_agg(json_build_object('id', a.id, 'de', a.de, 'para', a.para, 'valor', a.valor) order by a.id)
                      from evento_acerto a where a.evento_id = e.id), '[]') as pagamentos,
-         coalesce((select json_agg(json_build_object('id', g.id, 'descricao', g.descricao, 'quantidade', g.quantidade, 'valor', g.valor, 'pago_por', g.pago_por) order by g.id)
+         coalesce((select json_agg(json_build_object('id', g.id, 'descricao', g.descricao, 'quantidade', g.quantidade, 'valor', g.valor, 'pago_por', g.pago_por, 'ativo', g.ativo) order by g.id)
                      from evento_gasto g where g.evento_id = e.id), '[]') as gastos
     from evento e order by e.data desc, e.id desc`)).rows;
 
@@ -293,10 +294,11 @@ const SOMAR_ITEM = `on conflict (evento_id, lower(descricao), pago_por)
 
 /** Editar troca a linha pelos valores novos; se a descrição nova já existe, junta nela. */
 export const salvarGastoEvento = (db, { id, evento_id, descricao, quantidade, valor, pago_por }) => emTransacao(db, async c => {
-  if (id && !(await c.query("delete from evento_gasto where id = $1 and evento_id = $2", [id, evento_id])).rowCount)
-    throw Object.assign(new Error("gasto não encontrado"), { status: 404 });
-  return (await c.query(`insert into evento_gasto (evento_id, descricao, quantidade, valor, pago_por) values ($1, $2, $3, $4, $5) ${SOMAR_ITEM} returning *`,
-    [evento_id, descricao, quantidade, valor, pago_por])).rows[0];
+  // editar não reativa: o gasto volta com o ativo que tinha
+  const antes = id && (await c.query("delete from evento_gasto where id = $1 and evento_id = $2 returning ativo", [id, evento_id])).rows[0];
+  if (id && !antes) throw Object.assign(new Error("gasto não encontrado"), { status: 404 });
+  return (await c.query(`insert into evento_gasto (evento_id, descricao, quantidade, valor, pago_por, ativo) values ($1, $2, $3, $4, $5, $6) ${SOMAR_ITEM} returning *`,
+    [evento_id, descricao, quantidade, valor, pago_por, antes?.ativo ?? true])).rows[0];
 });
 
 /** Itens de um recibo, todos pagos pela mesma pessoa: um insert só, entra tudo ou nada; repetidos no cupom já entram juntos. */
@@ -311,4 +313,5 @@ export const apagarAcerto = async (db, id) => (await db.query("delete from event
 /** Zera o evento: some com gastos e acertos, ficam nome, data e participantes. */
 export const zerarEvento = async (db, id) => (await db.query(
   "with a as (delete from evento_acerto where evento_id = $1) delete from evento_gasto where evento_id = $1", [id])).rowCount;
+export const ativarGastoEvento = async (db, id, ativo) => (await db.query("update evento_gasto set ativo = $2 where id = $1", [id, ativo])).rowCount;
 export const apagarGastoEvento = async (db, id) => (await db.query("delete from evento_gasto where id = $1", [id])).rowCount;

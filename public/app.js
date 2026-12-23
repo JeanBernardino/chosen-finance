@@ -991,7 +991,9 @@ async function carregarEventos(id) {
   renderEvento();
 }
 // o organizador é quem recebe o Pix: só vale com chave, como o servidor grava
-const dividirEvento = ev => dividir(ev.pessoas, ev.gastos, ev.pagamentos, { acrescimo: ev.acrescimo, organizador: ev.pix_chave ? ev.pix_nome : null });
+// gasto inativo fica na lista para simular, mas fora da conta, do resumo e do PDF
+const gastosAtivos = ev => ev.gastos.filter(g => g.ativo);
+const dividirEvento = ev => dividir(ev.pessoas, gastosAtivos(ev), ev.pagamentos, { acrescimo: ev.acrescimo, organizador: ev.pix_chave ? ev.pix_nome : null });
 function renderEvento() {
   const ev = eventoAtual();
   $("listaEventos").hidden = !!ev;
@@ -1005,7 +1007,7 @@ function renderEvento() {
   // QR só nos acertos para quem recebe o Pix do evento (ou o casal dele)
   const paraMim = id => !!ev.pix_chave && ev.pessoas.some(p => (p.grupo ?? p.nome) === grupo(id) && p.nome === ev.pix_nome);
   $("kpisEvento").innerHTML = `
-    <div class="kpi destaque"><span>Total</span><strong>${brl(d.cobrado)}</strong><small>${ev.gastos.length} gastos</small></div>
+    <div class="kpi destaque"><span>Total</span><strong>${brl(d.cobrado)}</strong><small>${gastosAtivos(ev).length} gastos${ev.gastos.length > gastosAtivos(ev).length ? ` · ${ev.gastos.length - gastosAtivos(ev).length} inativos` : ""}</small></div>
     <div class="kpi"><span>${d.igual ? "Por pessoa" : "Por peso 1"}</span><strong>${brl(d.parte)}</strong><small>${ev.pessoas.length} participantes</small></div>`;
   $("acertos").textContent = !d.total ? "Lance os gastos para ver a divisão." : d.acertos.length ? "Clique no saldo de quem pagou para marcar." : "Ninguém deve nada: já está acertado.";
   gradeEventoGastos(ev.gastos.map(g => ({ ...g, pagador: nome(g.pago_por), unitario: g.valor / g.quantidade })));
@@ -1048,13 +1050,13 @@ const gradeEventoGastos = grade({
   chaves: { descricao: g => g.descricao.toLowerCase(), pagador: g => g.pagador.toLowerCase() },
   ordem: { campo: "valor", dir: -1 }, texto: g => `${g.descricao} ${g.pagador} ${g.quantidade.toLocaleString("pt-BR")} ${brl(g.unitario)} ${brl(g.valor)}`, vazio: "Nenhum gasto lançado.",
   linha: g => `
-    <tr>
+    <tr${g.ativo ? "" : ` class="inativo" title="Fora da divisão"`}>
       <td>${esc(g.descricao)}</td>
       <td>${esc(g.pagador)}</td>
       <td class="num mono">${g.quantidade.toLocaleString("pt-BR")}</td>
       <td class="num mono">${brl(g.unitario)}</td>
       <td class="num mono">${brl(g.valor)}</td>
-      <td class="acoes"><button class="icone" data-editar="${g.id}">editar</button><button class="icone perigo" data-apagar="${g.id}">excluir</button></td>
+      <td class="acoes"><button class="icone" data-ativo="${g.id}" aria-pressed="${!g.ativo}">${g.ativo ? "inativar" : "ativar"}</button><button class="icone" data-editar="${g.id}">editar</button><button class="icone perigo" data-apagar="${g.id}">excluir</button></td>
     </tr>`,
 });
 const gradeEventoPessoas = grade({
@@ -1139,7 +1141,7 @@ $("copiarDivisao").addEventListener("click", tentar(async () => {
   const ev = eventoAtual(), d = dividirEvento(ev);
   // moeda direto: o resumo vai para o grupo com os valores, mesmo com a tela ocultando
   await navigator.clipboard.writeText([`${ev.nome} (${dataBr(ev.data)})`, `Total: ${moeda(d.cobrado)} · ${moeda(d.parte)} ${d.igual ? "por pessoa" : "por peso 1"}`, "",
-    ...ev.gastos.map(g => `- ${g.descricao}${g.quantidade === 1 ? "" : ` (${g.quantidade.toLocaleString("pt-BR")}x)`}: ${moeda(g.valor)} (${ev.pessoas.find(p => p.id === g.pago_por)?.nome})`), "",
+    ...gastosAtivos(ev).map(g => `- ${g.descricao}${g.quantidade === 1 ? "" : ` (${g.quantidade.toLocaleString("pt-BR")}x)`}: ${moeda(g.valor)} (${ev.pessoas.find(p => p.id === g.pago_por)?.nome})`), "",
     ...(d.igual ? [] : [...d.saldos.map(s => `${s.nome}: ${moeda(s.parte)}`), ""]),
     ...(d.acertos.length ? d.acertos.map(a => `${a.de} paga ${moeda(a.valor)} para ${a.para}`) : ["Ninguém deve nada."])].join("\n"));
   status("Resumo copiado.");
@@ -1208,11 +1210,11 @@ $("exportarEvento").addEventListener("click", tentar(async () => {
 <div class="kpis">
   <div class="kpi destaque"><span>Total</span><strong>${moeda(d.cobrado)}</strong></div>
   <div class="kpi"><span>${d.igual ? "Por pessoa" : "Por peso 1"}</span><strong>${moeda(d.parte)}</strong></div>
-  <div class="kpi"><span>Itens lançados</span><strong>${ev.gastos.length}</strong></div>
+  <div class="kpi"><span>Itens lançados</span><strong>${gastosAtivos(ev).length}</strong></div>
 </div>
 <section><h2>O que foi gasto</h2><table>
   <thead><tr><th>Descrição</th><th>Pago por</th><th class="num">Qtd.</th><th class="num">Unitário</th><th class="num">Total</th></tr></thead>
-  <tbody>${[...ev.gastos].sort((a, b) => b.valor - a.valor).map(g => `<tr><td>${esc(g.descricao)}</td><td>${esc(nome(g.pago_por))}</td><td class="num">${g.quantidade.toLocaleString("pt-BR")}</td><td class="num">${moeda(g.valor / g.quantidade)}</td><td class="num">${moeda(g.valor)}</td></tr>`).join("") || `<tr><td colspan="5">Nenhum gasto lançado.</td></tr>`}</tbody>
+  <tbody>${gastosAtivos(ev).sort((a, b) => b.valor - a.valor).map(g => `<tr><td>${esc(g.descricao)}</td><td>${esc(nome(g.pago_por))}</td><td class="num">${g.quantidade.toLocaleString("pt-BR")}</td><td class="num">${moeda(g.valor / g.quantidade)}</td><td class="num">${moeda(g.valor)}</td></tr>`).join("") || `<tr><td colspan="5">Nenhum gasto lançado.</td></tr>`}</tbody>
 </table></section>
 <section><h2>Quanto cabe a cada um</h2><table>
   <thead><tr><th>Participante</th><th class="num">Peso</th><th class="num">Parte</th><th class="num">Já pagou</th><th class="num">Acertado</th><th class="num">Saldo</th></tr></thead>
@@ -1242,6 +1244,12 @@ $("exportarEvento").addEventListener("click", tentar(async () => {
 $("linhasEventoGastos").addEventListener("click", tentar(async e => {
   const editar = e.target.closest("[data-editar]")?.dataset.editar;
   if (editar) return abrirEventoGasto(eventoAtual().gastos.find(g => g.id === +editar));
+  const ativo = eventoAtual().gastos.find(g => g.id === +e.target.closest("[data-ativo]")?.dataset.ativo);
+  if (ativo) {
+    await json("POST", "/api/eventos/gastos/ativo", { id: ativo.id, ativo: !ativo.ativo });
+    status(`${ativo.descricao} ${ativo.ativo ? "fora da divisão" : "de volta na divisão"}.`);
+    return carregarEventos();
+  }
   const apagar = e.target.closest("[data-apagar]")?.dataset.apagar;
   if (!apagar || !await confirmar("Excluir este gasto?")) return;
   await api("DELETE", `/api/eventos/gastos?id=${apagar}`);
