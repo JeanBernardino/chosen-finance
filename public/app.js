@@ -988,6 +988,7 @@ const eventoAtual = () => eventos.find(e => e.id === aberto);
 async function carregarEventos(id) {
   if (id !== undefined) aberto = id;
   eventos = await api("GET", "/api/eventos");
+  for (const e of eventos) for (const g of e.gastos) g.ativo ??= true;  // sem o campo (servidor antigo) é ativo
   renderEvento();
 }
 // o organizador é quem recebe o Pix: só vale com chave, como o servidor grava
