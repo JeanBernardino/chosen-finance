@@ -1340,6 +1340,13 @@ $("cameraRecibo").addEventListener("click", async () => {
   }
 });
 $("dlgRecibo").addEventListener("close", fecharCamera);
+// Lançar sem itens lidos não fecha o diálogo (perderia o link e o erro): com link ou foto, lê primeiro
+$("formRecibo").addEventListener("submit", e => {
+  if (e.submitter?.value !== "ok" || $("itensRecibo").rows.length) return;
+  e.preventDefault();
+  if ($("reciboLink").value.trim() || $("reciboFoto").files[0]) return $("lerRecibo").click();
+  $("reciboStatus").textContent = "Nenhum item para lançar: leia o QR code, cole o link ou escolha a foto.";
+});
 $("itensRecibo").addEventListener("click", e => { if (e.target.closest("[data-tirar]")) { e.target.closest("tr").remove(); totalRecibo(); } });
 $("itensRecibo").addEventListener("input", totalRecibo);
 $("dlgRecibo").addEventListener("close", tentar(async () => {
