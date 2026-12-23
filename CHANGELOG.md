@@ -3,6 +3,11 @@
 Cada versão vira um release no GitHub com estas notas e aparece em **Novidades** dentro do app.
 Formato: `## [X.Y.Z] - AAAA-MM-DD`, seções `### Novo`, `### Melhorado`, `### Corrigido`. Escreva para quem usa, não para quem programa.
 
+## [0.49.1] - 2026-12-23
+
+### Corrigido
+- Em **Eventos**, os gastos apareciam todos como inativos e fora da divisão quando o app ainda não tinha sido reiniciado depois da atualização. Agora todo gasto começa ativo.
+
 ## [0.49.0] - 2026-12-23
 
 ### Novo
