@@ -3,6 +3,11 @@
 Cada versão vira um release no GitHub com estas notas e aparece em **Novidades** dentro do app.
 Formato: `## [X.Y.Z] - AAAA-MM-DD`, seções `### Novo`, `### Melhorado`, `### Corrigido`. Escreva para quem usa, não para quem programa.
 
+## [0.47.0] - 2026-12-23
+
+### Novo
+- **Ler QR code pela câmera**, em **Eventos > Ler recibo**: aponte a câmera para o QR code da nota fiscal e os itens são buscados na SEFAZ, sem precisar copiar e colar o link. Funciona no Chrome. Em outro navegador, o app avisa para usar o Chrome ou colar o link.
+
 ## [0.46.0] - 2026-11-13
 
 ### Novo
