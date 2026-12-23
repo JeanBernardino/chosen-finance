@@ -227,6 +227,7 @@ dialog label.check, .filtros-grid label.check { display: flex; align-items: cent
 dialog small { color: var(--muted); }
 dialog.largo { width: min(760px, calc(100vw - 32px)); }
 #itensRecibo input { width: 100%; }
+.camera { width: 100%; max-height: 45vh; border-radius: 10px; background: #000; }
 dialog:not([open]) { display: none; }
 tfoot td { font-weight: 600; border-top: 1px solid var(--line); }
 /* layout padrão: cabeçalho e botões fixos, só o conteúdo rola */

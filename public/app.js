@@ -1284,7 +1284,7 @@ $("lerEventoRecibo").addEventListener("click", () => {
   $("formRecibo").reset();
   $("itensRecibo").innerHTML = "";
   $("reciboPagador").innerHTML = ev.pessoas.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join("");
-  $("reciboStatus").textContent = "Cole o link do QR code da nota ou escolha a foto do cupom.";
+  $("reciboStatus").textContent = "Leia o QR code da nota pela câmera, cole o link dele ou escolha a foto do cupom.";
   totalRecibo();
   $("dlgRecibo").showModal();
 });
@@ -1307,6 +1307,39 @@ $("lerRecibo").addEventListener("click", async () => {
     totalRecibo();
   }
 });
+// câmera: o leitor de QR code do navegador (BarcodeDetector, no Chrome) acha o link da NFC-e e segue como se ele tivesse sido colado
+let camera = null;
+function fecharCamera() {
+  camera?.getTracks().forEach(t => t.stop());
+  camera = null;
+  $("reciboCamera").hidden = true;
+  $("cameraRecibo").textContent = "Ler QR code pela câmera";
+}
+$("cameraRecibo").addEventListener("click", async () => {
+  if (camera) return fecharCamera();
+  if (!("BarcodeDetector" in window)) return $("reciboStatus").textContent = "Este navegador não lê QR code: abra no Chrome ou cole o link da nota.";
+  let fluxo;
+  try { fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); }
+  catch { return $("reciboStatus").textContent = "Não consegui abrir a câmera: libere o acesso no navegador ou cole o link."; }
+  fecharCamera(); // dois cliques seguidos: fica só a câmera mais nova
+  camera = fluxo;
+  const video = $("reciboCamera"), leitor = new BarcodeDetector({ formats: ["qr_code"] });
+  video.srcObject = fluxo;
+  video.hidden = false;
+  $("cameraRecibo").textContent = "Fechar câmera";
+  $("reciboStatus").textContent = "Aponte a câmera para o QR code da nota.";
+  await video.play().catch(() => {});
+  while (camera === fluxo) {
+    const [qr] = await leitor.detect(video).catch(() => []);
+    if (qr?.rawValue && camera === fluxo) {
+      fecharCamera();
+      $("reciboLink").value = qr.rawValue;
+      return $("lerRecibo").click();
+    }
+    await new Promise(r => setTimeout(r, 250));
+  }
+});
+$("dlgRecibo").addEventListener("close", fecharCamera);
 $("itensRecibo").addEventListener("click", e => { if (e.target.closest("[data-tirar]")) { e.target.closest("tr").remove(); totalRecibo(); } });
 $("itensRecibo").addEventListener("input", totalRecibo);
 $("dlgRecibo").addEventListener("close", tentar(async () => {
